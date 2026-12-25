@@ -1237,7 +1237,15 @@ app.post('/api/login', authLimiter, async (req, res) => {
   console.log('  usePostgres:', usePostgres);
 
   // Check admin credentials first (legacy support)
-  if (username === ADMIN_USER && await verifyPassword(password, ADMIN_PASS_HASH)) {
+  console.log('🔍 Verifying password...');
+  console.log('  Password length:', password.length);
+  console.log('  Password:', password);
+  console.log('  Hash:', ADMIN_PASS_HASH);
+
+  const passwordMatch = await verifyPassword(password, ADMIN_PASS_HASH);
+  console.log('  Password match result:', passwordMatch);
+
+  if (username === ADMIN_USER && passwordMatch) {
     console.log('✅ Admin login successful');
     req.session.authenticated = true;
     req.session.user = username;
