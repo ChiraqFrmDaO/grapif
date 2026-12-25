@@ -302,6 +302,11 @@ app.use('/api', (req, res, next) => {
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS_HASH = process.env.ADMIN_PASS_HASH;
 
+console.log('🔐 Admin credentials check:');
+console.log('  ADMIN_USER:', ADMIN_USER);
+console.log('  ADMIN_PASS_HASH set:', !!ADMIN_PASS_HASH);
+console.log('  SESSION_SECRET set:', !!sessionSecret);
+
 // Hash password if not already hashed
 async function hashPassword(password) {
   return await bcrypt.hash(password, 12);
@@ -1224,8 +1229,16 @@ app.post('/api/login', authLimiter, async (req, res) => {
   const { username, password } = value;
   const isJson = req.headers.accept?.includes('application/json') || req.headers['content-type']?.includes('application/json');
 
+  console.log('🔑 Login attempt:');
+  console.log('  Username:', username);
+  console.log('  ADMIN_USER:', ADMIN_USER);
+  console.log('  ADMIN_PASS_HASH exists:', !!ADMIN_PASS_HASH);
+  console.log('  useDb:', useDb);
+  console.log('  usePostgres:', usePostgres);
+
   // Check admin credentials first (legacy support)
   if (username === ADMIN_USER && await verifyPassword(password, ADMIN_PASS_HASH)) {
+    console.log('✅ Admin login successful');
     req.session.authenticated = true;
     req.session.user = username;
     req.session.role = 'admin';
@@ -1234,6 +1247,8 @@ app.post('/api/login', authLimiter, async (req, res) => {
     }
     return res.redirect('/admin');
   }
+
+  console.log('❌ Admin credentials check failed');
 
   // Check users table
   let user = null;
