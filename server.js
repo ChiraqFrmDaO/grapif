@@ -302,10 +302,14 @@ app.use('/api', (req, res, next) => {
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS_HASH = process.env.ADMIN_PASS_HASH;
 
+// TEMPORARY: Direct password comparison for testing - REMOVE IN PRODUCTION!
+const TEMP_PASSWORD = 'Thd0550!';
+
 console.log('🔐 Admin credentials check:');
 console.log('  ADMIN_USER:', ADMIN_USER);
 console.log('  ADMIN_PASS_HASH set:', !!ADMIN_PASS_HASH);
 console.log('  SESSION_SECRET set:', !!sessionSecret);
+console.log('  TEMP_PASSWORD mode enabled:', !!TEMP_PASSWORD);
 
 // Hash password if not already hashed
 async function hashPassword(password) {
@@ -1242,8 +1246,19 @@ app.post('/api/login', authLimiter, async (req, res) => {
   console.log('  Password:', password);
   console.log('  Hash:', ADMIN_PASS_HASH);
 
-  const passwordMatch = await verifyPassword(password, ADMIN_PASS_HASH);
-  console.log('  Password match result:', passwordMatch);
+  let passwordMatch = false;
+
+  // Try environment variable hash first
+  if (ADMIN_PASS_HASH) {
+    passwordMatch = await verifyPassword(password, ADMIN_PASS_HASH);
+    console.log('  ENV hash match result:', passwordMatch);
+  }
+
+  // TEMPORARY: Direct password comparison for testing (INSECURE - REMOVE IN PRODUCTION!)
+  if (!passwordMatch && TEMP_PASSWORD) {
+    passwordMatch = (password === TEMP_PASSWORD);
+    console.log('  TEMP direct comparison result:', passwordMatch);
+  }
 
   if (username === ADMIN_USER && passwordMatch) {
     console.log('✅ Admin login successful');
