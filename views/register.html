@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registratie</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@600;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #07080f;
+      --surface:  #0d0f1d;
+      --border:   rgba(148,163,184,.12);
+      --text:     #dde2ef;
+      --muted:    #64748b;
+      --accent:   #38bdf8;
+      --green:    #22c55e;
+      --red:      #ef4444;
+      --radius:   18px;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+    }
+    .card {
+      background: var(--surface);
+      padding: 40px;
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 400px;
+      border: 1px solid var(--border);
+    }
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      background: linear-gradient(90deg, #00ff88, #00ccff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 30px;
+      text-align: center;
+    }
+    .field { margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; color: var(--muted); font-size: 0.9rem; }
+    input {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      transition: border-color 0.2s;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    button {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #0b1219;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:hover { opacity: 0.9; }
+    .error { color: var(--red); margin-top: 15px; text-align: center; font-size: 0.9rem; }
+    .success { color: var(--green); margin-top: 15px; text-align: center; font-size: 0.9rem; }
+    .lang-selector {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.2s;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .lang-selector:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <button id="langBtn" class="lang-selector">🌐 NL</button>
+
+  <div class="card">
+    <h1 data-i18n="title">Registratie</h1>
+    <div class="field">
+      <label data-i18n="username">Gebruikersnaam</label>
+      <input type="text" id="username">
+    </div>
+    <div class="field">
+      <label data-i18n="email">Email</label>
+      <input type="email" id="email">
+    </div>
+    <div class="field">
+      <label data-i18n="password">Wachtwoord</label>
+      <input type="password" id="password">
+    </div>
+    <div class="field">
+      <label data-i18n="inviteToken">Invite Token</label>
+      <input type="text" id="inviteToken">
+    </div>
+    <button onclick="register()" data-i18n="register">Registreren</button>
+    <div id="message"></div>
+  </div>
+  <script>
+    const translations = {
+      nl: {
+        title: 'Registratie',
+        username: 'Gebruikersnaam',
+        email: 'Email',
+        password: 'Wachtwoord',
+        inviteToken: 'Invite Token',
+        register: 'Registreren',
+        fillAll: 'Vul alle velden in.',
+        registerSuccess: 'Registratie succesvol!',
+        registerFailed: 'Registratie mislukt.',
+        networkError: 'Netwerkfout bij registratie.'
+      },
+      en: {
+        title: 'Registration',
+        username: 'Username',
+        email: 'Email',
+        password: 'Password',
+        inviteToken: 'Invite Token',
+        register: 'Register',
+        fillAll: 'Please fill all fields.',
+        registerSuccess: 'Registration successful!',
+        registerFailed: 'Registration failed.',
+        networkError: 'Network error during registration.'
+      }
+    };
+
+    let currentLang = localStorage.getItem('lang') || 'nl';
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('lang', lang);
+      document.getElementById('langBtn').textContent = lang === 'nl' ? '🌐 NL' : '🌐 EN';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (translations[lang][key]) {
+          el.textContent = translations[lang][key];
+        }
+      });
+    }
+
+    function t(key) {
+      return translations[currentLang][key] || key;
+    }
+
+    async function register() {
+      const username = document.getElementById('username').value;
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const inviteToken = document.getElementById('inviteToken').value;
+      const msg = document.getElementById('message');
+
+      if (!username || !email || !password || !inviteToken) {
+        msg.className = 'error';
+        msg.textContent = t('fillAll');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password, inviteToken })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          msg.className = 'success';
+          msg.textContent = data.message;
+          setTimeout(() => window.location.href = '/login', 2000);
+        } else {
+          msg.className = 'error';
+          msg.textContent = data.error;
+        }
+      } catch (err) {
+        msg.className = 'error';
+        msg.textContent = t('registerFailed');
+      }
+    }
+
+    // Get token from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const token = urlParams.get('token');
+    if (token) {
+      document.getElementById('inviteToken').value = token;
+    }
+
+    document.getElementById('langBtn').addEventListener('click', () => {
+      setLanguage(currentLang === 'nl' ? 'en' : 'nl');
+    });
+
+    setLanguage(currentLang);
+  </script>
+</body>
+</html>
